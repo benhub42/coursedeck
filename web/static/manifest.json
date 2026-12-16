@@ -1,0 +1,17 @@
+{
+  "name": "CourseDeck",
+  "short_name": "CourseDeck",
+  "description": "Offline local course player with progress tracking, synced transcripts, notes, and resource previews.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#181920",
+  "theme_color": "#181920",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

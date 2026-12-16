@@ -1,0 +1,37 @@
+# Local databases & runtime state (NEVER commit user course metadata)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Signing keys & secrets (NEVER commit private release keystores)
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+
+# Build outputs & APKs
+*.apk
+*.aab
+*.dex
+.build/
+build/
+dist/
+android/assets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo

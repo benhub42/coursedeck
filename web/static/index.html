@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#181920" />
+  <title>CourseDeck — Local Course Player</title>
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btnLibrary" class="brand-btn" title="CourseDeck Library">
+        <span class="brand-mark">
+          <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+            <rect x="8" y="4" width="16" height="4" rx="2" fill="#4f46e5" opacity="0.75"/>
+            <rect x="5" y="7" width="22" height="5" rx="2.5" fill="#6366f1"/>
+            <rect x="3" y="11" width="26" height="17" rx="3.5" fill="#f8fafc"/>
+            <path d="M13.5 15 L13.5 24 L21 19.5 Z" fill="#4f46e5"/>
+          </svg>
+        </span>
+        <span class="brand-text">CourseDeck</span>
+      </button>
+      <span class="topbar-divider" id="headerDivider"></span>
+      <h1 id="headerCourseTitle" class="course-header-title">Loading course...</h1>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btnProgressSummary" class="progress-pill" title="Your course progress">
+        <svg class="progress-ring" width="28" height="28" viewBox="0 0 36 36">
+          <circle class="ring-bg" cx="18" cy="18" r="15" fill="none" stroke-width="3.2"></circle>
+          <circle id="progressRingArc" class="ring-fg" cx="18" cy="18" r="15" fill="none" stroke-width="3.2"
+            stroke-dasharray="94.25" stroke-dashoffset="94.25"></circle>
+        </svg>
+        <span id="progressSummaryText" class="progress-label">0%</span>
+      </button>
+
+      <button id="btnTopChooseFolder" class="icon-btn hidden" title="Choose course folder">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+      </button>
+
+      <button id="btnQuickSearch" class="icon-btn" title="Search course & transcripts (/)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="20" y1="20" x2="16.35" y2="16.35"></line>
+        </svg>
+      </button>
+
+      <button id="btnThemeToggle" class="icon-btn" title="Toggle Dark / Light theme">
+        <svg id="iconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+        </svg>
+      </button>
+
+      <button id="btnToggleSidebar" class="sidebar-toggle-btn" title="Toggle course content sidebar (T)">
+        <span>Course content</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- My Learning Library View (for multiple courses or quick overview) -->
+  <section id="libraryView" class="library-view hidden">
+    <div class="library-container">
+      <div class="library-hero">
+        <div>
+          <h2>My Learning</h2>
+          <p id="folderInfoText" class="muted-text">All local courses in your folder, synced with your progress &amp; notes.</p>
+        </div>
+        <div class="library-actions">
+          <button id="btnLibraryChooseFolder" class="btn btn-primary hidden">Choose Folder</button>
+          <button id="btnRescanCourses" class="btn btn-outline">Rescan Folder</button>
+        </div>
+      </div>
+
+      <div id="lanBanner" class="lan-banner hidden">
+        <div>
+          <strong>Watch on Windows / Another Device:</strong>
+          <span>Keep this server running and open <code id="lanUrlCode"></code> in your PC browser — progress &amp; notes stay synced automatically.</span>
+        </div>
+        <button id="btnCopyLanUrl" class="btn btn-sm">Copy URL</button>
+      </div>
+
+      <div id="courseCardsGrid" class="course-grid"></div>
+    </div>
+  </section>
+
+  <!-- Main Course Player Workspace -->
+  <main id="playerWorkspace" class="workspace">
+    <!-- Left / Primary Column: Video + Tabs -->
+    <div class="main-column">
+      <!-- Sticky Video / Article Stage -->
+      <div id="playerStage" class="player-stage">
+        <!-- Video Container -->
+        <div id="videoContainer" class="video-container">
+          <video id="videoPlayer" playsinline preload="metadata"></video>
+
+          <!-- Center Tap / Buffering / Skip Feedback -->
+          <div id="skipFeedbackLeft" class="skip-ripple left hidden">-10s</div>
+          <div id="skipFeedbackRight" class="skip-ripple right hidden">+10s</div>
+
+          <!-- Side Prev / Next Lecture Hover Arrows -->
+          <button id="btnStagePrev" class="stage-nav-btn prev" title="Previous lecture">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button id="btnStageNext" class="stage-nav-btn next" title="Next lecture">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+
+          <!-- Autoplay Next Overlay -->
+          <div id="upNextOverlay" class="upnext-overlay hidden">
+            <div class="upnext-card">
+              <p class="upnext-eyebrow">Up next in <span id="upNextCountdown">5</span>s</p>
+              <h3 id="upNextTitle">Next Lecture</h3>
+              <div class="upnext-actions">
+                <button id="btnUpNextPlayNow" class="btn btn-primary">Play Now</button>
+                <button id="btnUpNextCancel" class="btn btn-outline">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom Player Control Bar -->
+          <div id="playerControls" class="player-controls">
+            <!-- Scrubber Timeline -->
+            <div id="timelineContainer" class="timeline-container">
+              <div class="timeline-track">
+                <div id="timelineBuffered" class="timeline-buffered"></div>
+                <div id="timelinePlayed" class="timeline-played"></div>
+              </div>
+              <input id="timelineSlider" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek video" />
+              <div id="timelineTooltip" class="timeline-tooltip hidden">00:00</div>
+            </div>
+
+            <!-- Control Buttons Row -->
+            <div class="controls-row">
+              <div class="controls-left">
+                <button id="btnPlayPause" class="ctrl-btn" title="Play / Pause (Space)">
+                  <svg id="iconPlay" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                  </svg>
+                  <svg id="iconPause" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                  </svg>
+                </button>
+
+                <button id="btnRewind" class="ctrl-btn" title="Back 10s (←)">
+                  <span class="ctrl-skip-text">-10</span>
+                </button>
+
+                <button id="btnForward" class="ctrl-btn" title="Forward 10s (→)">
+                  <span class="ctrl-skip-text">+10</span>
+                </button>
+
+                <div class="volume-group">
+                  <button id="btnMute" class="ctrl-btn" title="Mute / Unmute (M)">
+                    <svg id="iconVolOn" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="iconVolOff" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+                      <line x1="23" y1="9" x2="17" y2="15"></line>
+                      <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                  </button>
+                  <input id="volumeSlider" class="volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume" />
+                </div>
+
+                <span id="timeDisplay" class="time-display">00:00 / 00:00</span>
+              </div>
+
+              <div class="controls-right">
+                <button id="btnQuickNote" class="ctrl-pill-btn" title="Add timestamped note (N)">
+                  + Note
+                </button>
+
+                <!-- Speed Selector -->
+                <div class="ctrl-menu-wrap">
+                  <button id="btnSpeed" class="ctrl-pill-btn" title="Playback speed">1x</button>
+                  <div id="speedMenu" class="ctrl-popup-menu hidden">
+                    <button data-rate="0.5">0.5x</button>
+                    <button data-rate="0.75">0.75x</button>
+                    <button data-rate="1" class="active">1x</button>
+                    <button data-rate="1.25">1.25x</button>
+                    <button data-rate="1.5">1.5x</button>
+                    <button data-rate="1.75">1.75x</button>
+                    <button data-rate="2">2x</button>
+                  </div>
+                </div>
+
+                <!-- Subtitles Selector -->
+                <div class="ctrl-menu-wrap">
+                  <button id="btnSubtitles" class="ctrl-pill-btn" title="Subtitles / Captions (C)">CC</button>
+                  <div id="subsMenu" class="ctrl-popup-menu hidden"></div>
+                </div>
+
+                <!-- Transcript Quick Toggle -->
+                <button id="btnOpenTranscript" class="ctrl-btn hide-xs" title="Open interactive transcript">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="4" y1="6" x2="20" y2="6"></line>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                    <line x1="4" y1="18" x2="14" y2="18"></line>
+                  </svg>
+                </button>
+
+                <!-- Picture in Picture -->
+                <button id="btnPip" class="ctrl-btn hide-xs" title="Picture-in-Picture">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="4" width="20" height="15" rx="2"></rect>
+                    <rect x="11" y="10" width="9" height="7" rx="1" fill="currentColor"></rect>
+                  </svg>
+                </button>
+
+                <!-- Theater Mode (Desktop) -->
+                <button id="btnTheater" class="ctrl-btn hide-mobile" title="Theater mode (T)">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                  </svg>
+                </button>
+
+                <!-- Fullscreen -->
+                <button id="btnFullscreen" class="ctrl-btn" title="Fullscreen (F)">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <polyline points="9 21 3 21 3 15"></polyline>
+                    <line x1="21" y1="3" x2="14" y2="10"></line>
+                    <line x1="3" y1="21" x2="10" y2="14"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HTML Article Lecture Reader -->
+        <div id="articleContainer" class="article-container hidden">
+          <div class="article-inner">
+            <span class="article-badge">Article Lecture</span>
+            <h2 id="articleTitle"></h2>
+            <div id="articleBody" class="article-body"></div>
+            <div class="article-footer">
+              <button id="btnArticleComplete" class="btn btn-primary">Mark as Completed &amp; Continue</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Current Lecture Quick Action Strip -->
+      <div class="lecture-strip">
+        <div class="lecture-strip-info">
+          <span id="currentSectionLabel" class="section-eyebrow">Section 1</span>
+          <h2 id="currentLectureTitle" class="current-lecture-title">Select a lecture</h2>
+        </div>
+        <div class="lecture-strip-actions">
+          <button id="btnBookmarkLecture" class="btn btn-sm btn-outline" title="Bookmark this lecture">
+            <span id="bookmarkIcon">☆</span> <span class="hide-xs">Bookmark</span>
+          </button>
+          <button id="btnToggleComplete" class="btn btn-sm btn-outline">
+            <span id="completeCheckIcon">☐</span> Completed
+          </button>
+        </div>
+      </div>
+
+      <!-- Course Navigation Tabs -->
+      <nav class="tabs-bar" role="tablist">
+        <button class="tab-btn mobile-content-tab" data-tab="content">Course content</button>
+        <button class="tab-btn active" data-tab="overview">Overview</button>
+        <button class="tab-btn" data-tab="transcript">Transcript</button>
+        <button class="tab-btn" data-tab="notes">Notes <span id="notesCountBadge" class="tab-badge hidden">0</span></button>
+        <button class="tab-btn" data-tab="resources">Resources <span id="resourcesCountBadge" class="tab-badge hidden">0</span></button>
+        <button class="tab-btn" data-tab="search">Search</button>
+      </nav>
+
+      <!-- Tab Panels -->
+      <div class="tab-panels">
+        <!-- Mobile / Theater Course Content Tab -->
+        <section id="panel-content" class="tab-panel">
+          <div id="mobileCurriculumMount"></div>
+        </section>
+
+        <!-- Overview Tab -->
+        <section id="panel-overview" class="tab-panel active">
+          <div class="overview-grid">
+            <div class="card">
+              <h3>Course Progress</h3>
+              <div class="stats-row">
+                <div class="stat-box">
+                  <span id="statCompletedCount" class="stat-val">0 / 0</span>
+                  <span class="stat-lbl">Lectures Completed</span>
+                </div>
+                <div class="stat-box">
+                  <span id="statTotalHours" class="stat-val">0h 0m</span>
+                  <span class="stat-lbl">Total Course Length</span>
+                </div>
+                <div class="stat-box">
+                  <span id="statProgressPct" class="stat-val">0%</span>
+                  <span class="stat-lbl">Completion</span>
+                </div>
+              </div>
+              <div class="wide-progress-bar">
+                <div id="overviewProgressFill" class="wide-progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Bookmarked Lectures</h3>
+              <div id="bookmarksList" class="compact-list muted-text">No bookmarked lectures yet.</div>
+            </div>
+
+            <div class="card">
+              <h3>Phone ↔ Windows Sync &amp; Shortcuts</h3>
+              <p class="muted-text small-gap">
+                Open <code id="overviewLanUrl">http://localhost:8000</code> on your Windows PC over Wi-Fi to watch on a big screen with synced progress &amp; notes—or copy the folder to Windows and run <code>start-windows.bat</code>.
+              </p>
+              <div class="shortcuts-grid hide-mobile">
+                <div><kbd>Space</kbd> Play / Pause</div>
+                <div><kbd>←</kbd> / <kbd>→</kbd> Seek ±10s</div>
+                <div><kbd>F</kbd> Fullscreen</div>
+                <div><kbd>T</kbd> Theater Mode</div>
+                <div><kbd>C</kbd> Subtitles</div>
+                <div><kbd>N</kbd> New Note</div>
+                <div><kbd>M</kbd> Mute</div>
+                <div><kbd>/</kbd> Search Course</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interactive Transcript Tab -->
+        <section id="panel-transcript" class="tab-panel">
+          <div class="panel-toolbar">
+            <input id="transcriptFilterInput" type="search" class="input" placeholder="Filter lines in this lecture transcript..." />
+            <label class="checkbox-inline">
+              <input id="chkAutoScrollTranscript" type="checkbox" checked />
+              <span>Auto-scroll</span>
+            </label>
+          </div>
+          <div id="transcriptList" class="transcript-list">
+            <p class="muted-text">Select a video lecture with subtitles to view interactive transcript.</p>
+          </div>
+        </section>
+
+        <!-- Timestamped Notes Tab -->
+        <section id="panel-notes" class="tab-panel">
+          <div class="note-composer card">
+            <div class="note-composer-header">
+              <span>Create a note at <strong id="noteTimestampPreview" class="ts-badge">00:00</strong></span>
+              <div class="note-header-actions">
+                <select id="notesScopeSelect" class="select-sm">
+                  <option value="lecture">Current lecture</option>
+                  <option value="course">All lectures in course</option>
+                </select>
+                <a id="btnExportNotes" class="btn btn-sm btn-outline" href="#" download>Export .md</a>
+              </div>
+            </div>
+            <textarea id="noteInput" class="textarea" rows="3" placeholder="Write key takeaways, SQLi payloads, commands, or reminders..."></textarea>
+            <div class="note-composer-footer">
+              <span class="muted-text small-text">Tip: Click any saved timestamp badge to jump the video right to that moment.</span>
+              <div class="note-btn-group">
+                <button id="btnCancelNoteEdit" class="btn btn-sm btn-outline hidden">Cancel</button>
+                <button id="btnSaveNote" class="btn btn-sm btn-primary">Save Note</button>
+              </div>
+            </div>
+          </div>
+          <div id="notesList" class="notes-list"></div>
+        </section>
+
+        <!-- Section & Lecture Resources Tab -->
+        <section id="panel-resources" class="tab-panel">
+          <div id="resourcesContent" class="resources-container"></div>
+        </section>
+
+        <!-- Course-Wide Search Tab -->
+        <section id="panel-search" class="tab-panel">
+          <div class="panel-toolbar">
+            <input id="courseSearchInput" type="search" class="input" placeholder="Search lectures, spoken words in transcripts (e.g. sqlmap, burp, xss), resources, notes..." />
+            <button id="btnRunSearch" class="btn btn-primary">Search</button>
+          </div>
+          <div id="searchResultsContainer" class="search-results">
+            <p class="muted-text">Type any topic, tool, or command above to jump straight to where it is taught.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Right Column: Collapsible Course Content Sidebar (Desktop) -->
+    <aside id="curriculumSidebar" class="curriculum-sidebar">
+      <div class="sidebar-header">
+        <h3>Course content</h3>
+        <div class="sidebar-header-controls">
+          <label class="checkbox-inline small-text" title="Autoplay next lecture when video ends">
+            <input id="chkAutoplay" type="checkbox" checked />
+            <span>Autoplay</span>
+          </label>
+          <button id="btnCloseSidebar" class="icon-btn" title="Close course content">✕</button>
+        </div>
+      </div>
+      <div id="desktopCurriculumMount" class="curriculum-scroll"></div>
+    </aside>
+  </main>
+
+  <!-- Inline Resource / PDF / Text Preview Modal -->
+  <div id="previewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle">Resource Preview</h3>
+        <div class="modal-actions">
+          <button id="btnModalCopy" class="btn btn-sm btn-outline hidden">Copy Text</button>
+          <a id="btnModalDownload" class="btn btn-sm btn-primary" href="#" download>Download</a>
+          <button id="btnModalClose" class="icon-btn" title="Close">✕</button>
+        </div>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Web Folder Picker Modal (Desktop / Local Browser) -->
+  <div id="folderPickerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog folder-modal-dialog">
+      <div class="modal-header">
+        <h3>Choose Course Folder</h3>
+        <div class="modal-actions">
+          <button id="btnNativeFolderPick" type="button" class="btn btn-sm btn-outline hidden">System Dialog</button>
+          <button id="btnFolderModalClose" type="button" class="icon-btn" title="Close">✕</button>
+        </div>
+      </div>
+      <div class="folder-modal-toolbar">
+        <div id="folderQuickRoots" class="folder-quick-chips"></div>
+        <div class="folder-path-bar">
+          <button id="btnFolderUp" type="button" class="btn btn-sm btn-outline" title="Go to parent folder">↑ Up</button>
+          <input id="folderPathInput" type="text" placeholder="Enter or paste a folder path..." autocomplete="off" />
+          <button id="btnFolderGo" type="button" class="btn btn-sm btn-outline">Go</button>
+        </div>
+      </div>
+      <div id="folderList" class="modal-body folder-list"></div>
+      <div class="folder-modal-footer">
+        <span id="folderSelectedPathLabel" class="folder-current-label muted-text small-text"></span>
+        <div class="folder-footer-actions">
+          <button id="btnFolderCancel" type="button" class="btn btn-sm btn-outline">Cancel</button>
+          <button id="btnFolderConfirm" type="button" class="btn btn-sm btn-primary">Use This Folder</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Folder Scanning Overlay -->
+  <div id="scanningOverlay" class="scanning-overlay hidden">
+    <div class="scanning-card">
+      <div class="spinner"></div>
+      <h3 id="scanningTitle">Indexing course folder...</h3>
+      <p class="muted-text small-text">Reading sections, subtitles, resources, and video durations.</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <!-- Top stacked card -->
+    <path
+        android:fillColor="#4f46e5"
+        android:pathData="M46,32 L82,32 C85.3,32 88,34.7 88,38 L88,43 L40,43 L40,38 C40,34.7 42.7,32 46,32 Z" />
+    <!-- Middle stacked card -->
+    <path
+        android:fillColor="#6366f1"
+        android:pathData="M39,40 L89,40 C92.9,40 96,43.1 96,47 L96,52 L32,52 L32,47 C32,43.1 35.1,40 39,40 Z" />
+    <!-- Front bright deck card -->
+    <path
+        android:fillColor="#f8fafc"
+        android:pathData="M36,49 L92,49 C96.4,49 100,52.6 100,57 L100,87 C100,91.4 96.4,95 92,95 L36,95 C31.6,95 28,91.4 28,87 L28,57 C28,52.6 31.6,49 36,49 Z" />
+    <!-- Centered play triangle -->
+    <path
+        android:fillColor="#4f46e5"
+        android:pathData="M56,61 L56,83 L77,72 Z" />
+</vector>
